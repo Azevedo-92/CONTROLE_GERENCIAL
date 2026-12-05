@@ -10,13 +10,14 @@ window.CHOWDER = {
   whatsappExibicao: "(27) 98859-0855",
   instagram: "https://instagram.com/chowdermacarons",
   instagramUser: "@chowdermacarons",
+  cardapioOnline: "https://app.cardapioweb.com/chowdermacarons", // pedidos e pagamento on-line
   ifood:     "https://www.ifood.com.br/delivery/vitoria-es/confeitaria-chowder-macarons-enseada-do-sua/447e4137-8254-44de-9143-e015cbc459f1?utm_medium=share",
   maps:      "https://www.google.com/maps/search/?api=1&query=Av.+C%C3%A9zar+Hilal%2C+570%2C+loja+4%2C+Bento+Ferreira%2C+Vit%C3%B3ria+-+ES%2C+29050-657",
   video:     "",                       // vídeo de como chegar ("" esconde o botão)
   endereco:  "Av. Cézar Hilal, 570, loja 4",
   bairro:    "Bento Ferreira, Vitória-ES, 29050-657",
   cnpj:      "",                       // aparece na Política de Privacidade quando preenchido
-  horarios:  [["Fábrica: segunda a sexta", "10h às 17h"], ["Atendimento no WhatsApp", "aberto 24h"]],
+  horarios:  [["Loja Bento Ferreira e delivery", "10h30 às 18h"], ["Atendimento no WhatsApp", "aberto 24h"]],
   atendimento: "WhatsApp aberto 24h. Respondemos o mais breve possível.",
 
   // Pontos que os sócios ainda vão decidir (deixe "" para esconder da página)
@@ -49,7 +50,7 @@ window.CHOWDER = {
   // Mostrar/esconder a seção e cada produto, e o link do cardápio online: no painel, aba "Cardápio".
   // Para incluir um produto: adicione aqui com um id único (sem espaços) e a foto em assets/img/cardapio/.
   cardapio: {
-    link: "",
+    link: "https://app.cardapioweb.com/chowdermacarons",
     grupos: [
       { id: "pronta",    nome: "Pronta-entrega", desc: "Os clássicos da casa, para levar hoje." },
       { id: "encomenda", nome: "Sob encomenda",  desc: "Peça com antecedência pelo WhatsApp." }

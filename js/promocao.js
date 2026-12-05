@@ -40,7 +40,7 @@
     if (!window.supabase) return;
     try { sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: false } }); } catch (e) { return; }
     // O banco só devolve promoções ativas e dentro do período.
-    const { data, error } = await sb.from("promocoes").select("id,slug,titulo,chamada,botao,fim,imagens,tema,grupo_whatsapp").order("inicio", { ascending: false });
+    const { data, error } = await sb.from("promocoes").select("id,slug,titulo,chamada,botao,fim,imagens,tema,grupo_whatsapp,cupom,cupom_texto").order("inicio", { ascending: false });
     if (error || !data || !data.length) return;
     promo = data.find(p => p.slug === slugLink) || data[0];
     const k = "promo-" + promo.id;
@@ -87,6 +87,11 @@
 .promo-sec .promo-galeria:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .promo-sec .promo-cta{max-width:420px;margin:16px auto 0}
 .promo-sec .promo-cta[disabled]{background:var(--ok);cursor:default}
+.promo-cupom{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto 6px;padding:12px 16px;border:2px dashed var(--gold);border-radius:12px;max-width:320px}
+.promo-cupom b{font:700 1.6rem/1 var(--f-body);letter-spacing:.12em;color:#fff}
+.promo-copiar{border:0;border-radius:8px;background:var(--gold);color:var(--navy);font:700 .9rem var(--f-body);padding:9px 12px;cursor:pointer}
+.promo-usar{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;border-radius:10px;background:var(--gold);color:var(--navy)!important;font:700 1.05rem var(--f-body);text-decoration:none}
+.promo-modal.tema-blackfriday .promo-cupom b{color:#FFD400}
 .promo-box .grupo-txt{margin-top:12px;color:#fff;font-weight:600}
 .promo-grupo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:10px;border-radius:10px;background:#1F7A4D;color:#fff!important;font:700 1.05rem var(--f-body);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .promo-grupo:hover{background:#196A42}
@@ -247,12 +252,19 @@ header.top .menu a.promo-menu.tema-blackfriday{color:#FFD400}
     caixa.querySelector(".corpo").innerHTML = `
   <span class="eyebrow">Promoção</span>
   <div class="ok" aria-hidden="true">✓</div>
-  <h2 id="promo-tit" style="font-size:2rem">Você está na lista!</h2>
-  <p class="chamada">Obrigado, ${esc(nome.split(" ")[0])}. Vamos te avisar das ofertas da ${esc(promo.titulo)} pelo WhatsApp e e-mail.</p>
+  <h2 id="promo-tit" style="font-size:2rem">${promo.cupom ? "Seu desconto está liberado!" : "Você está na lista!"}</h2>
+  ${promo.cupom ? `<p class="chamada">Obrigado, ${esc(nome.split(" ")[0])}! Seu cupom de desconto:</p>
+  <div class="promo-cupom"><b id="promo-cupom-cod">${esc(promo.cupom)}</b><button type="button" class="promo-copiar">Copiar</button></div>
+  ${promo.cupom_texto ? `<p class="chamada" style="font-size:.88rem">${esc(promo.cupom_texto)}</p>` : ""}
+  ${C.cardapioOnline ? `<a class="promo-usar" href="${esc(C.cardapioOnline)}" target="_blank" rel="noopener">Usar no cardápio online</a>` : ""}`
+  : `<p class="chamada">Obrigado, ${esc(nome.split(" ")[0])}. Vamos te avisar das ofertas da ${esc(promo.titulo)} pelo WhatsApp e e-mail.</p>`}
   ${g ? `<p class="chamada grupo-txt">Quer saber de tudo antes? Entre no nosso grupo do WhatsApp da ${esc(promo.titulo)}.</p>
   <a class="promo-grupo" href="${esc(g)}" target="_blank" rel="noopener">${WA_ICONE} Entrar no grupo do WhatsApp</a>` : ""}
   <button type="button" class="fechar2" data-fechar>Continuar no site</button>`;
     const lg = caixa.querySelector(".promo-grupo"); if (lg) lg.addEventListener("click", entrouGrupo);
+    const cp = caixa.querySelector(".promo-copiar");
+    if (cp) cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(promo.cupom); cp.textContent = "Copiado!"; } catch (e) { const r = document.createRange(); r.selectNodeContents(caixa.querySelector("#promo-cupom-cod")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } });
+    const us = caixa.querySelector(".promo-usar"); if (us) us.addEventListener("click", () => { window.ChowderRastreio && ChowderRastreio.contato("Cardápio online (cupom)"); });
     (lg || caixa.querySelector(".fechar2")).focus();
   }
 

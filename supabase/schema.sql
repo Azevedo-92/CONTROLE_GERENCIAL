@@ -223,3 +223,11 @@ create policy "site le config" on public.site_config for select to anon, authent
 create policy "admin cria site config" on public.site_config for insert to authenticated with check (public.pedidos_is_admin());
 create policy "admin altera site config" on public.site_config for update to authenticated using (public.pedidos_is_admin()) with check (public.pedidos_is_admin());
 insert into public.site_config (chave, valor) values ('cardapio', '{"ativo": true, "ocultos": [], "link": ""}') on conflict do nothing;
+
+-- 14) Cupom de desconto mostrado depois do cadastro na promoção (o cupom é criado no Cardápio Web).
+alter table public.promocoes add column if not exists cupom text not null default '';
+alter table public.promocoes drop constraint if exists promocoes_cupom_check;
+alter table public.promocoes add constraint promocoes_cupom_check check (cupom ~ '^[A-Z0-9_-]{0,30}$');
+alter table public.promocoes add column if not exists cupom_texto text not null default '';
+alter table public.promocoes drop constraint if exists promocoes_cupom_texto_check;
+alter table public.promocoes add constraint promocoes_cupom_texto_check check (length(cupom_texto) <= 240);
