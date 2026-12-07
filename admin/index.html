@@ -86,8 +86,8 @@ a{color:inherit}
 
 /* Quadro (Kanban) */
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.views{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px}
-.views button{border:0;background:none;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.views{display:flex;flex-wrap:wrap;max-width:100%;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.views button{border:0;background:none;border-radius:999px;padding:6px 12px;white-space:nowrap;font-weight:700;font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .views button[aria-pressed="true"]{background:var(--navy);color:#fff}
 .views .n{background:var(--bord);color:#fff;border-radius:999px;padding:0 7px;font-size:12px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -276,6 +276,16 @@ table.items td.r,table.items th.r{text-align:right}
 .sw.big input:checked+i::after{transform:translateX(22px)}
 .sw input:focus-visible+i{outline:3px solid var(--gold);outline-offset:2px}
 .sw input:disabled+i{opacity:.5}
+.rv-list{display:flex;flex-direction:column}
+.rv-row{border-top:1px solid var(--line)}
+.rv-row.dim{opacity:.65}
+.rv-head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;background:none;border:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.rv-head .who2{display:flex;flex-direction:column;min-width:0}
+.rv-head b{overflow-wrap:anywhere}
+.rv-body{display:flex;flex-direction:column;gap:12px;padding:4px 2px 16px}
+.kv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.kv2 span{display:block;font-size:12px;color:var(--muted);font-weight:600}.kv2 b{overflow-wrap:anywhere}
+@media (max-width:520px){.kv2{grid-template-columns:minmax(0,1fr)}}
 label.chk{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
 label.chk input{width:18px;height:18px;accent-color:var(--bord)}
 @media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
@@ -468,8 +478,9 @@ function renderToolbar(){
   const had=document.activeElement&&document.activeElement.id==='search';
   const nArq=inStage('arquivo').length;
   const nHoje=all().filter(x=>acao(x.r)).length;
+  const nRev=(revs||[]).filter(x=>x.status==='novo').length;
   const nPromo=Object.values(promoLeads).flat().filter(l=>!l.contatado_em).length;
-  $('#toolbar').innerHTML=`<div class="views" role="group" aria-label="Visualização"><button data-view="hoje" aria-pressed="${tab==='hoje'}">Para hoje${nHoje?` <span class="n num">${nHoje}</span>`:''}</button><button data-view="board" aria-pressed="${tab==='board'}">Quadro</button><button data-view="promo" aria-pressed="${tab==='promo'}">Promoções${nPromo?` <span class="n num">${nPromo}</span>`:''}</button><button data-view="cardapio" aria-pressed="${tab==='cardapio'}">Cardápio</button></div>`
+  $('#toolbar').innerHTML=`<div class="views" role="group" aria-label="Visualização"><button data-view="hoje" aria-pressed="${tab==='hoje'}">Para hoje${nHoje?` <span class="n num">${nHoje}</span>`:''}</button><button data-view="board" aria-pressed="${tab==='board'}">Quadro</button><button data-view="promo" aria-pressed="${tab==='promo'}">Promoções${nPromo?` <span class="n num">${nPromo}</span>`:''}</button><button data-view="cardapio" aria-pressed="${tab==='cardapio'}">Cardápio</button><button data-view="revend" aria-pressed="${tab==='revend'}">Revendedores${nRev?` <span class="n num">${nRev}</span>`:''}</button></div>`
    +`<input class="search" id="search" type="search" placeholder="${tab==='promo'?'Buscar inscrito: nome, telefone, e-mail':'Buscar nome, telefone, protocolo'}" value="${esc(q)}" aria-label="Buscar">`
    +(tab==='arquivo'?'<button class="btn" data-view="board">← Voltar ao quadro</button>':`<button class="btn" data-view="arquivo">Arquivo <span class="chip num" style="padding:0 7px">${nArq}</span></button>`);
   if(had){const e=$('#search');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
@@ -501,6 +512,7 @@ function renderBoard(){
   if(tab==='hoje'){renderHoje();return}
   if(tab==='promo'){renderPromo();return}
   if(tab==='cardapio'){renderCardapio();return}
+  if(tab==='revend'){renderRevend();return}
   if(tab==='arquivo'){const list=sorted(inStage('arquivo').filter(matches),'arquivo');
     $('#board').innerHTML=`<h2 style="font-size:26px;margin:4px 0 12px">Arquivo</h2>`+(list.length?`<div class="list">${list.map(card).join('')}</div>`:`<div class="empty"><h3>${q?'Nada encontrado':EMPTY.arquivo[0]}</h3><p style="margin:0">${q?'Nenhum registro arquivado corresponde à busca.':EMPTY.arquivo[1]}</p></div>`);return}
   $('#board').innerHTML='<div class="board">'+['contato','orcamento','evento'].map(k=>{
@@ -1001,6 +1013,67 @@ $('#board').addEventListener('click',ev=>{const b=ev.target.closest('[data-cd="l
   const v=$('#cd_link').value.trim();if(v&&!/^https:\/\/[^\s]+\.[^\s]+/.test(v)){toast('Cole um link completo, começando com https://');$('#cd_link').focus();return}
   salvarCardapio({...cdCfg,link:v},v?'Link salvo: o botão do cardápio online está ativo':'Link removido: o botão volta a "em breve"')});
 
+/* ---------- Revendedores (programa de revenda, página /revendedor) ---------- */
+let revs=null,revErro='',revFiltro='novo',revAberto=null;
+const REV_ST={novo:{t:'Novo',c:'wine'},aprovado:{t:'Aprovado',c:'ok'},recusado:{t:'Recusado',c:''}};
+const fcpf=c=>String(c||'').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4');
+async function carregarRevs(){
+  const {data,error}=await sb.from('revendedores').select('*').order('criado_em',{ascending:false});
+  if(error){revErro=error.code==='42P01'||/does not exist|schema cache/i.test(error.message||'')?'A tabela de revendedores ainda não foi criada no banco. Rode o item 15 do arquivo supabase/schema.sql no SQL Editor do Supabase.':'Não foi possível carregar os revendedores.';revs=[]}
+  else{revErro='';revs=data}
+  renderToolbar();if(tab==='revend')renderBoard();
+}
+function renderRevend(){
+  if(!revs){$('#board').innerHTML='<div class="empty"><h3>Carregando revendedores…</h3></div>';carregarRevs();return}
+  const ql=q.trim().toLowerCase();
+  const cont=k=>revs.filter(x=>k==='todos'||x.status===k).length;
+  let list=revs.filter(x=>revFiltro==='todos'||x.status===revFiltro);
+  if(ql)list=list.filter(x=>(x.nome+' '+x.whatsapp+' '+x.email+' '+x.cidade+' '+x.bairro+' '+x.cpf).toLowerCase().includes(ql));
+  const filtros=`<div class="views pr-filtros" role="group" aria-label="Filtrar revendedores">${[['novo','Novos'],['aprovado','Aprovados'],['recusado','Recusados'],['todos','Todos']].map(([k,l])=>`<button data-rv="filtro" data-f="${k}" aria-pressed="${revFiltro===k}">${l} <span class="n num">${cont(k)}</span></button>`).join('')}</div>`;
+  const rows=list.map(x=>{const st=REV_ST[x.status]||REV_ST.novo;const ab=revAberto===x.id;
+    const primeiro=x.nome.split(' ')[0];
+    const msg=x.status==='aprovado'?`Oi, ${primeiro}! Aqui é da ${C.marca||'Chowder Macarons'}. Seu cadastro de Revendedor Chowder foi aprovado! 🎉 Vou te mandar agora o catálogo com os preços e como fazer o pedido da semana.`:`Oi, ${primeiro}! Aqui é da ${C.marca||'Chowder Macarons'}. Recebemos seu cadastro para ser Revendedor Chowder. Posso te fazer algumas perguntas rápidas?`;
+    return `<div class="rv-row${x.status==='recusado'?' dim':''}">
+     <button class="rv-head" data-rv="abrir" data-id="${esc(x.id)}" aria-expanded="${ab}"><span class="who2"><b>${esc(x.nome)}</b><span class="meta">${esc(x.cidade)}${x.bairro?' · '+esc(x.bairro):''} · ${fdt(x.criado_em)}</span></span><span class="chip ${st.c}">${st.t}</span></button>
+     ${ab?`<div class="rv-body">
+      <div class="kv2"><div><span>WhatsApp</span><b class="num">${esc(x.whatsapp)}</b></div><div><span>E-mail</span><b>${esc(x.email)}</b></div><div><span>CPF</span><b class="num">${esc(fcpf(x.cpf))}</b></div><div><span>Já revende</span><b>${x.ja_revende?'Sim':'Não'}</b></div></div>
+      ${(x.onde_vende||[]).length?`<div><span class="meta">Onde pretende vender</span><div class="chips" style="margin-top:6px">${x.onde_vende.map(o=>`<span class="chip">${esc(o)}</span>`).join('')}</div></div>`:''}
+      ${x.mensagem?`<div><span class="meta">Mensagem</span><p style="margin:4px 0 0">${esc(x.mensagem)}</p></div>`:''}
+      ${x.utm&&x.utm.utm_source?`<div class="meta">Origem: ${esc(x.utm.utm_source)}${x.utm.utm_campaign?' · '+esc(x.utm.utm_campaign):''}</div>`:''}
+      <label class="f">Observações internas<textarea id="rv_obs_${esc(x.id)}" rows="2" maxlength="2000">${esc(x.obs||'')}</textarea></label>
+      <div class="chips" style="gap:8px">
+       <a class="btn sm wa" href="${esc(waLink(x.whatsapp,msg))}" target="_blank" rel="noopener">WhatsApp</a>
+       ${x.status!=='aprovado'?`<button class="btn sm ok" data-rv="status" data-st="aprovado" data-id="${esc(x.id)}">Aprovar</button>`:''}
+       ${x.status!=='recusado'?`<button class="btn sm danger" data-rv="status" data-st="recusado" data-id="${esc(x.id)}">Recusar</button>`:''}
+       ${x.status!=='novo'?`<button class="btn sm ghost" data-rv="status" data-st="novo" data-id="${esc(x.id)}">Voltar para novos</button>`:''}
+       <button class="btn sm" data-rv="obs" data-id="${esc(x.id)}">Salvar observação</button>
+       <span class="grow"></span><button class="btn sm ghost" data-rv="apagar" data-id="${esc(x.id)}">Apagar</button>
+      </div></div>`:''}
+    </div>`}).join('');
+  $('#board').innerHTML=`<div class="pr-head"><h2>Revendedores</h2><div class="chips" style="gap:8px"><a class="btn" href="../revendedor" target="_blank" rel="noopener">Ver página de cadastro</a><button class="btn" data-rv="csv"${revs.length?'':' disabled'}>Exportar (CSV)</button></div></div>
+   ${revErro?`<div class="notice">${esc(revErro)}</div>`:''}
+   <section class="box">${filtros}
+   <p class="meta" style="margin:0">Link para divulgar: <b>${esc(location.origin)}/revendedor</b></p>
+   ${list.length?`<div class="rv-list">${rows}</div>`:`<p class="meta" style="margin:0">${q?'Ninguém corresponde à busca.':revFiltro==='novo'?'Nenhum cadastro novo. Os cadastros da página de revendedores aparecem aqui na hora.':'Nenhum revendedor nesta lista.'}</p>`}</section>`;
+}
+async function salvarRev(id,patch,msg){
+  const {error}=await sb.from('revendedores').update({...patch,atualizado_em:new Date().toISOString()}).eq('id',id);
+  if(error){toast('Não foi possível salvar.');return false}
+  const x=revs.find(y=>y.id===id);if(x)Object.assign(x,patch);toast(msg);renderToolbar();renderBoard();return true;
+}
+$('#board').addEventListener('click',async ev=>{const b=ev.target.closest('[data-rv]');if(!b||!revs)return;const a=b.dataset.rv,id=b.dataset.id;
+  if(a==='filtro'){revFiltro=b.dataset.f;revAberto=null;renderBoard();return}
+  if(a==='abrir'){revAberto=revAberto===id?null:id;renderBoard();return}
+  if(a==='status'){const st=b.dataset.st;await salvarRev(id,{status:st},st==='aprovado'?'Revendedor aprovado. Mande o catálogo pelo WhatsApp.':st==='recusado'?'Cadastro recusado':'Voltou para novos');return}
+  if(a==='obs'){const el=document.getElementById('rv_obs_'+id);if(el)await salvarRev(id,{obs:el.value.trim()},'Observação salva');return}
+  if(a==='apagar'){const x=revs.find(y=>y.id===id);if(!x||!confirm(`Apagar o cadastro de ${x.nome}? Use quando a pessoa pedir para sair.`))return;
+    const {error}=await sb.from('revendedores').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}revs=revs.filter(y=>y.id!==id);revAberto=null;renderToolbar();renderBoard();toast('Cadastro apagado');return}
+  if(a==='csv'){const cell=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+    const lines=[['Situação','Nome','CPF','WhatsApp','E-mail','Cidade','Bairro','Onde vende','Já revende','Mensagem','Observações','Cadastrado em','Origem'].join(';')];
+    revs.forEach(x=>lines.push([REV_ST[x.status]?.t||x.status,x.nome,fcpf(x.cpf),x.whatsapp,x.email,x.cidade,x.bairro,(x.onde_vende||[]).join(', '),x.ja_revende?'Sim':'Não',x.mensagem,x.obs,fdt(x.criado_em),x.utm?.utm_source||''].map(cell).join(';')));
+    const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download='chowder-revendedores-'+today()+'.csv';document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},500);toast('Planilha salva');return}
+});
+
 /* ---------- CSV ---------- */
 $('#btnExport').addEventListener('click',()=>{
   const cols=['Etapa','Resultado','Protocolo','Nome','Telefone','Origem','Tipo','Ocasião','Interesse','Primeiro contato','Data do evento','Horário','Entrega','Local','Itens','Total','Forma de pagamento','Condições','Orçamento enviado','Prazo resposta','Contratado em','Pago','Saldo','Entregue em','Motivo','PDF do pedido','Reunião','Formato da reunião','Aguardando resposta desde','Conversas'];
@@ -1034,15 +1107,18 @@ async function carregar(){
     const l=payload.new;if(!l||!promoCarregado)return;const lst=promoLeads[l.promocao_id]=promoLeads[l.promocao_id]||[];
     if(!lst.find(x=>x.id===l.id)){lst.unshift(l);const p=promos.find(x=>x.id===l.promocao_id);toast('Novo cadastro'+(p?' na '+p.titulo:'')+': '+(l.nome||''))}
     renderToolbar();if(tab==='promo')renderBoard();
+  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'revendedores'},payload=>{
+    const x=payload.new;if(!x||!revs)return;if(!revs.find(y=>y.id===x.id)){revs.unshift(x);toast('Novo cadastro de revendedor: '+(x.nome||''))}
+    renderToolbar();if(tab==='revend')renderBoard();
   }).subscribe();
-  carregarPromos();
+  carregarPromos();carregarRevs();
 }
 function showApp(user){
   userEmail=user.email||'';$('#who').textContent=userEmail;
   $('#login').hidden=true;$('#topActions').hidden=false;$('#main').hidden=false;canWrite=true;notice('');carregar();
 }
 function showLogin(){
-  $('#login').hidden=false;$('#topActions').hidden=true;$('#main').hidden=true;closeDrawer();recs={};promos=[];promoLeads={};promoCarregado=false;promoEd=null;renderPromoEd();if(tab==='promo')tab='hoje';
+  $('#login').hidden=false;$('#topActions').hidden=true;$('#main').hidden=true;closeDrawer();recs={};promos=[];promoLeads={};promoCarregado=false;revs=null;revAberto=null;promoEd=null;renderPromoEd();if(tab==='promo')tab='hoje';
   if(channel){sb.removeChannel(channel);channel=null}
 }
 $('#login').addEventListener('submit',async ev=>{

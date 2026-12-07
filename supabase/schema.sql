@@ -231,3 +231,37 @@ alter table public.promocoes add constraint promocoes_cupom_check check (cupom ~
 alter table public.promocoes add column if not exists cupom_texto text not null default '';
 alter table public.promocoes drop constraint if exists promocoes_cupom_texto_check;
 alter table public.promocoes add constraint promocoes_cupom_texto_check check (length(cupom_texto) <= 240);
+
+-- 15) Programa de revendedores: cadastro pela página /revendedor, aprovação no painel (aba Revendedores).
+create table if not exists public.revendedores (
+  id            uuid primary key default gen_random_uuid(),
+  criado_em     timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  nome          text not null check (length(nome) between 2 and 120),
+  cpf           text not null check (cpf ~ '^\d{11}$'),
+  whatsapp      text not null check (length(regexp_replace(whatsapp, '\D', '', 'g')) between 10 and 13),
+  email         text not null check (length(email) <= 160 and email ~* '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
+  cidade        text not null check (length(cidade) between 2 and 80),
+  bairro        text not null default '' check (length(bairro) <= 80),
+  onde_vende    text[] not null default '{}' check (cardinality(onde_vende) <= 10),
+  ja_revende    boolean not null default false,
+  mensagem      text not null default '' check (length(mensagem) <= 800),
+  aceite        boolean not null check (aceite),
+  utm           jsonb not null default '{}'::jsonb check (pg_column_size(utm) < 2000),
+  status        text not null default 'novo' check (status in ('novo','aprovado','recusado')),
+  obs           text not null default '' check (length(obs) <= 2000)
+);
+create unique index if not exists revendedores_cpf_unico on public.revendedores (cpf);
+create index if not exists revendedores_status on public.revendedores (status, criado_em desc);
+alter table public.revendedores enable row level security;
+grant insert on public.revendedores to anon;
+grant select, insert, update, delete on public.revendedores to authenticated, service_role;
+drop policy if exists "site cadastra revendedor" on public.revendedores;
+drop policy if exists "admin revendedores" on public.revendedores;
+create policy "site cadastra revendedor" on public.revendedores for insert to anon
+  with check (status = 'novo' and obs = '');
+create policy "admin revendedores" on public.revendedores for all to authenticated
+  using (public.pedidos_is_admin()) with check (public.pedidos_is_admin());
+do $$ begin
+  alter publication supabase_realtime add table public.revendedores;
+exception when duplicate_object then null; end $$;
